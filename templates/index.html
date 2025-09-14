@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Trading Simulator</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+        
+        .panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+        
+        .panel h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #34495e;
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #27ae60 0%, #229954 100%);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+        }
+        
+        .chart-container {
+            height: 400px;
+            margin-top: 20px;
+        }
+        
+        .portfolio-summary {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+        
+        .portfolio-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #ecf0f1;
+        }
+        
+        .portfolio-item:last-child {
+            border-bottom: none;
+        }
+        
+        .portfolio-item .label {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .portfolio-item .value {
+            font-weight: 700;
+            color: #27ae60;
+        }
+        
+        .portfolio-item .value.negative {
+            color: #e74c3c;
+        }
+        
+        .holdings-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        .holdings-table th,
+        .holdings-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ecf0f1;
+        }
+        
+        .holdings-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #7f8c8d;
+        }
+        
+        .error {
+            background: #e74c3c;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        
+        .success {
+            background: #27ae60;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📈 Stock Trading Simulator</h1>
+            <p>AI-Powered Price Prediction & Portfolio Management</p>
+        </div>
+        
+        <div class="main-content">
+            <!-- Prediction Panel -->
+            <div class="panel">
+                <h2>🔮 Price Prediction</h2>
+                <div class="form-group">
+                    <label for="symbol">Stock Symbol:</label>
+                    <input type="text" id="symbol" value="AAPL" placeholder="e.g., AAPL, GOOGL, MSFT">
+                </div>
+                <div class="form-group">
+                    <label for="days">Prediction Days:</label>
+                    <select id="days">
+                        <option value="7">7 days</option>
+                        <option value="14">14 days</option>
+                        <option value="30" selected>30 days</option>
+                        <option value="60">60 days</option>
+                    </select>
+                </div>
+                <button class="btn" onclick="predictPrice()" id="predictBtn">Predict Price</button>
+                <div id="predictionChart" class="chart-container"></div>
+            </div>
+            
+            <!-- Trading Panel -->
+            <div class="panel">
+                <h2>💼 Trading Simulator</h2>
+                <div class="form-group">
+                    <label for="tradeSymbol">Stock Symbol:</label>
+                    <input type="text" id="tradeSymbol" value="AAPL" placeholder="e.g., AAPL, GOOGL, MSFT">
+                </div>
+                <div class="form-group">
+                    <label for="quantity">Quantity:</label>
+                    <input type="number" id="quantity" value="1" min="1">
+                </div>
+                <div class="form-group">
+                    <label for="initialBalance">Initial Balance:</label>
+                    <input type="number" id="initialBalance" value="10000" min="1000">
+                </div>
+                <button class="btn btn-success" onclick="buyStock()">Buy Stock</button>
+                <button class="btn btn-danger" onclick="sellStock()">Sell Stock</button>
+                <button class="btn btn-warning" onclick="resetPortfolio()">Reset Portfolio</button>
+                
+                <div id="portfolioSummary" class="portfolio-summary">
+                    <div class="loading">Click "Buy Stock" to initialize portfolio</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentPredictions = null;
+        
+        async function predictPrice() {
+            const symbol = document.getElementById('symbol').value.toUpperCase();
+            const days = document.getElementById('days').value;
+            
+            const chartDiv = document.getElementById('predictionChart');
+            const predictBtn = document.getElementById('predictBtn');
+            
+            // Disable button and show loading
+            predictBtn.disabled = true;
+            predictBtn.textContent = 'Predicting...';
+            chartDiv.innerHTML = '<div class="loading">Loading prediction...</div>';
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ symbol, days: parseInt(days) })
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    if (response.status === 429) {
+                        chartDiv.innerHTML = `<div class="error">⚠️ Rate Limited: ${data.error}<br><small>Please wait a few minutes before trying again.</small></div>`;
+                    } else {
+                        chartDiv.innerHTML = `<div class="error">Error: ${data.error}</div>`;
+                    }
+                    return;
+                }
+                
+                // Show demo warning if applicable
+                if (data.is_demo) {
+                    chartDiv.innerHTML = `<div class="success">⚠️ ${data.demo_warning}</div>`;
+                }
+                
+                // Create chart
+                const trace1 = {
+                    x: data.dates,
+                    y: data.predicted_prices,
+                    type: 'scatter',
+                    mode: 'lines+markers',
+                    name: 'Predicted Price',
+                    line: { color: '#e74c3c', width: 3 }
+                };
+                
+                const trace2 = {
+                    x: data.dates.slice(-30),
+                    y: data.actual_prices,
+                    type: 'scatter',
+                    mode: 'lines+markers',
+                    name: 'Historical Price',
+                    line: { color: '#3498db', width: 2 }
+                };
+                
+                const layout = {
+                    title: `${symbol} Price Prediction`,
+                    xaxis: { title: 'Date' },
+                    yaxis: { title: 'Price ($)' },
+                    hovermode: 'x unified',
+                    showlegend: true
+                };
+                
+                Plotly.newPlot('predictionChart', [trace2, trace1], layout);
+                
+                // Update trading symbol
+                document.getElementById('tradeSymbol').value = symbol;
+                
+            } catch (error) {
+                chartDiv.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+            } finally {
+                // Re-enable button
+                predictBtn.disabled = false;
+                predictBtn.textContent = 'Predict Price';
+            }
+        }
+        
+        async function buyStock() {
+            const symbol = document.getElementById('tradeSymbol').value.toUpperCase();
+            const quantity = parseInt(document.getElementById('quantity').value);
+            const initialBalance = parseFloat(document.getElementById('initialBalance').value);
+            
+            try {
+                const response = await fetch('/simulate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ 
+                        symbol, 
+                        quantity, 
+                        initial_balance: initialBalance,
+                        action: 'buy'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    if (response.status === 429) {
+                        alert(`⚠️ Rate Limited: ${data.error}\n\nPlease wait a few minutes before trying again.`);
+                    } else {
+                        alert(`Error: ${data.error}`);
+                    }
+                    return;
+                }
+                
+                updatePortfolioSummary(data.portfolio);
+                alert(data.message);
+                
+            } catch (error) {
+                alert(`Error: ${error.message}`);
+            }
+        }
+        
+        async function sellStock() {
+            const symbol = document.getElementById('tradeSymbol').value.toUpperCase();
+            const quantity = parseInt(document.getElementById('quantity').value);
+            
+            try {
+                const response = await fetch('/simulate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ 
+                        symbol, 
+                        quantity, 
+                        action: 'sell'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    if (response.status === 429) {
+                        alert(`⚠️ Rate Limited: ${data.error}\n\nPlease wait a few minutes before trying again.`);
+                    } else {
+                        alert(`Error: ${data.error}`);
+                    }
+                    return;
+                }
+                
+                updatePortfolioSummary(data.portfolio);
+                alert(data.message);
+                
+            } catch (error) {
+                alert(`Error: ${error.message}`);
+            }
+        }
+        
+        async function resetPortfolio() {
+            const initialBalance = parseFloat(document.getElementById('initialBalance').value);
+            
+            try {
+                const response = await fetch('/simulate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ 
+                        initial_balance: initialBalance,
+                        action: 'reset'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    if (response.status === 429) {
+                        alert(`⚠️ Rate Limited: ${data.error}\n\nPlease wait a few minutes before trying again.`);
+                    } else {
+                        alert(`Error: ${data.error}`);
+                    }
+                    return;
+                }
+                
+                updatePortfolioSummary(data.portfolio);
+                alert(data.message);
+                
+            } catch (error) {
+                alert(`Error: ${error.message}`);
+            }
+        }
+        
+        function updatePortfolioSummary(portfolio) {
+            const summaryDiv = document.getElementById('portfolioSummary');
+            
+            let html = `
+                <h3>Portfolio Summary</h3>
+                <div class="portfolio-item">
+                    <span class="label">Cash:</span>
+                    <span class="value">$${portfolio.cash.toFixed(2)}</span>
+                </div>
+                <div class="portfolio-item">
+                    <span class="label">Holdings Value:</span>
+                    <span class="value">$${portfolio.holdings_value.toFixed(2)}</span>
+                </div>
+                <div class="portfolio-item">
+                    <span class="label">Total Value:</span>
+                    <span class="value">$${portfolio.total_value.toFixed(2)}</span>
+                </div>
+                <div class="portfolio-item">
+                    <span class="label">Total Return:</span>
+                    <span class="value ${portfolio.total_return < 0 ? 'negative' : ''}">
+                        $${portfolio.total_return.toFixed(2)} (${portfolio.return_percentage.toFixed(2)}%)
+                    </span>
+                </div>
+                <div class="portfolio-item">
+                    <span class="label">Transactions:</span>
+                    <span class="value">${portfolio.transaction_count}</span>
+                </div>
+            `;
+            
+            if (portfolio.holdings.length > 0) {
+                html += `
+                    <h4>Holdings</h4>
+                    <table class="holdings-table">
+                        <thead>
+                            <tr>
+                                <th>Symbol</th>
+                                <th>Quantity</th>
+                                <th>Avg Price</th>
+                                <th>Current Price</th>
+                                <th>Market Value</th>
+                                <th>Gain/Loss</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+                
+                portfolio.holdings.forEach(holding => {
+                    const gainLossClass = holding.gain_loss < 0 ? 'negative' : '';
+                    html += `
+                        <tr>
+                            <td>${holding.symbol}</td>
+                            <td>${holding.quantity}</td>
+                            <td>$${holding.avg_price.toFixed(2)}</td>
+                            <td>$${holding.current_price.toFixed(2)}</td>
+                            <td>$${holding.market_value.toFixed(2)}</td>
+                            <td class="${gainLossClass}">
+                                $${holding.gain_loss.toFixed(2)} (${holding.gain_loss_pct.toFixed(2)}%)
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                html += '</tbody></table>';
+            }
+            
+            summaryDiv.innerHTML = html;
+        }
+        
+        // Load portfolio on page load
+        window.onload = function() {
+            fetch('/portfolio')
+                .then(response => response.json())
+                .then(data => {
+                    if (!data.error) {
+                        updatePortfolioSummary(data);
+                    }
+                })
+                .catch(error => console.log('No existing portfolio'));
+        };
+    </script>
+</body>
+</html>
